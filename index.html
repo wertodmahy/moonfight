@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>قتال الظلال – محمد</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; background:#0c0f14; color:#eee; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+#game-wrap { position:relative; max-width:900px; margin:0 auto; touch-action:none; }
+#game { width:100%; height:auto; display:block; background: linear-gradient(#263248,#0c0f14 60%); }
+
+/* HUD */
+#hud { position:absolute; top:8px; left:0; right:0; display:flex; align-items:center; justify-content:space-between; padding:0 12px; gap:12px; pointer-events:none; }
+.bar { display:flex; align-items:center; gap:8px; min-width:35%; }
+.bar.right { flex-direction:row-reverse; }
+.bar span { font-weight:700; letter-spacing:1px; opacity:.9; }
+.hp { flex:1; height:14px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); border-radius:8px; overflow:hidden; }
+.hp > div { height:100%; width:100%; background:linear-gradient(90deg,#21d07a,#1abc9c); transition:width .15s linear; }
+.bar.right .hp > div { background:linear-gradient(90deg,#ff6b6b,#e74c3c); }
+.mid { display:flex; align-items:center; gap:10px; pointer-events:auto; }
+.timer, .coins, .level { background:rgba(0,0,0,.35); padding:6px 10px; border:1px solid rgba(255,255,255,.15); border-radius:10px; text-align:center; font-weight:800; }
+
+/* Top menu */
+#top-menu { position:absolute; top:48px; left:50%; transform:translateX(-50%); display:flex; gap:6px; z-index:2; }
+.tab { background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(255,255,255,.2); padding:6px 10px; border-radius:10px; cursor:pointer; }
+
+/* Panels */
+.panel { position:absolute; top:84px; left:50%; transform:translateX(-50%); width:min(92%,760px); background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.15); border-radius:12px; padding:12px; z-index:2; }
+.panel h3 { margin:6px 0 8px; }
+.shop-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; }
+.item { background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(255,255,255,.2); padding:10px; border-radius:10px; cursor:pointer; }
+.note { opacity:.85; }
+
+/* Result toast */
+#toast { position:absolute; inset:0; display:grid; place-items:center; font-size:clamp(22px,5vw,42px); color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.6); background:rgba(0,0,0,.25); z-index:3; }
+
+/* Touch controls */
+#touch-controls { position:absolute; bottom:12px; left:0; right:0; display:flex; justify-content:space-between; padding:0 10px; gap:10px; }
+.cluster { display:flex; gap:10px; }
+.btn { width:64px; height:64px; border-radius:14px; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.08); backdrop-filter:blur(4px); font-size:22px; color:#fff; box-shadow:0 6px 18px rgba(0,0,0,.3); touch-action:manipulation; }
+.btn:active { transform:translateY(1px) scale(0.98); }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+<canvas id="game" width="900" height="506" aria-label="Shadow PvE"></canvas>
+<div id="hud">
+  <div class="bar"><span>أنت</span><div class="hp"><div id="hp1"></div></div></div>
+  <div class="mid"><div class="timer" id="timer">--</div><div class="coins">🪙 <span id="coins">0</span></div><div class="level">المستوى <span id="level">1</span></div></div>
+  <div class="bar right"><span>العدو</span><div class="hp"><div id="hp2"></div></div></div>
+</div>
+<div id="toast" hidden></div>
+<div id="top-menu">
+  <button id="btnFight" class="tab">قتال</button>
+  <button id="btnTrain" class="tab">تدريب</button>
+  <button id="btnShop" class="tab">متجر</button>
+</div>
+<div id="panel-train" class="panel" hidden>
+  <h3>وضع التدريب</h3>
+  <p>اضرب الدمية. كل <b>10</b> ضربات تكسب <b>+1 هجوم</b> (حد أقصى +10).</p>
+  <p>الضربات: <b id="trainHits">0</b> / 10 • هجومك الحالي: <b id="atkStat">1</b> • حياتك القصوى: <b id="hpMaxStat">100</b></p>
+</div>
+<div id="panel-shop" class="panel" hidden>
+  <h3>المتجر</h3>
+  <div class="shop-grid">
+    <button class="item" data-type="weapon" data-atk="2" data-cost="20">سيف خشبي (+2 هجوم) — 🪙20</button>
+    <button class="item" data-type="weapon" data-atk="4" data-cost="45">سيف حديد (+4 هجوم) — 🪙45</button>
+    <button class="item" data-type="weapon" data-atk="7" data-cost="80">سيف فولاذ (+7 هجوم) — 🪙80</button>
+    <button class="item" data-type="armor" data-hp="10" data-cost="30">درع جلد (+10 حياة) — 🪙30</button>
+    <button class="item" data-type="armor" data-hp="20" data-cost="60">درع حديد (+20 حياة) — 🪙60</button>
+  </div>
+  <p class="note">المشتريات تراكمية. السيوف تزيد الهجوم، والدروع تزيد الحد الأقصى للحياة وتعبّي حياتك.</p>
+</div>
+<div id="touch-controls">
+  <div class="cluster">
+    <button class="btn" id="left" aria-label="Left">◀</button>
+    <button class="btn" id="right" aria-label="Right">▶</button>
+    <button class="btn" id="jump" aria-label="Jump">⤴</button>
+  </div>
+  <div class="cluster">
+    <button class="btn" id="punch" aria-label="Punch">👊</button>
+    <button class="btn" id="kick" aria-label="Kick">🦶</button>
+  </div>
+</div>
+</div>
+<script>
+const canvas=document.getElementById('game');const ctx=canvas.getContext('2d');canvas.width=900;canvas.height=506;
+let level=1;let coins=0;
+const player={x:150,y:400,w:50,h:90,color:"#21d07a",vx:0,vy:0,speed:5,jumpPower:-14,hp:100,maxHp:100,atk:5,onGround:false};
+const enemy={x:700,y:400,w:50,h:90,color:"#e74c3c",vx:0,vy:0,hp:80,maxHp:80,atk:4};
+const gravity=0.8;
+function drawCharacter(obj){ctx.fillStyle=obj.color;ctx.fillRect(obj.x,obj.y,obj.w,obj.h);}
+function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#3b3b3b";ctx.fillRect(0,500,canvas.width,6);drawCharacter(player);drawCharacter(enemy);document.getElementById("hp1").style.width=player.hp/player.maxHp*100+"%";document.getElementById("hp2").style.width=enemy.hp/enemy.maxHp*100+"%";document.getElementById("coins").innerText=coins;document.getElementById("level").innerText=level;}
+function updatePhysics(){player.vy+=gravity;player.y+=player.vy;player.x+=player.vx;if(player.y+player.h>=500){player.y=500-player.h;player.vy=0;player.onGround=true;}else player.onGround=false;if(player.x<0)player.x=0;if(player.x+player.w>canvas.width)player.x=canvas.width-player.w;if(enemy.hp>0){if(enemy.x>player.x+player.w)enemy.x-=2+level*0.5;else if(enemy.x+enemy.w<player.x)enemy.x+=2+level*0.5;}}
+function attack(attacker,target){target.hp-=attacker.atk;if(target.hp<0)target.hp=0;}
+const keys
